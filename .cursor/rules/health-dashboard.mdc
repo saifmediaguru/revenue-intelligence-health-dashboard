@@ -1,0 +1,16 @@
+---
+description: How to operate and extend the Revenue Intelligence API health dashboard
+alwaysApply: true
+---
+
+# Revenue Intelligence API health dashboard
+
+- Probe logic lives in `netlify/lib/` (`probe.ts`, `discover.ts`, `auth.ts`, `classify.ts`, `runner.ts`). It is shared by the Netlify functions (`netlify/functions/*.mts`) and the CLI (`scripts/check.mjs`).
+- Safety: the monitor may only send GET / HEAD / OPTIONS to the API (plus POST `/auth/login` and `/auth/refresh`). `rawRequest` in `netlify/lib/probe.ts` throws on anything else; never weaken that guard.
+- To make a skipped GET route probe-able, add an entry under `overrides` in `probe-config.json` (`query`, `expectStatus`, `auth`, `internalSecret`). `{company_id}` is filled from the monitor login session.
+- Never send the monitor token, `MONITOR_PASSWORD`, or `GMAIL_CRON_SECRET` to the browser; `/api/results` must only return redacted data.
+
+## When the user asks to check API health
+1. Run `npm run check` from the repo root (add `--tag <Router>` or `--id "GET /path"` to narrow it). Exit code 1 means something is DOWN.
+2. Or, for the deployed dashboard: open the Netlify site with the browser tool, unlock it with the dashboard password, click the button with `data-testid="run-all-now"`, wait for it to read "Run all now" again, then read `data-testid="failure-cards"`.
+3. Report every non-UP endpoint: status, reason, hint, HTTP / error code, and which timing phase dominates. Suggest the backend file to inspect (`revenue-intelligence/app/routers/<tag>_router.py`).

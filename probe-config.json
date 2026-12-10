@@ -1,0 +1,29 @@
+{
+  "exclude": [
+    "/user-integrations/google/callback",
+    "/user-integrations/hubspot/callback",
+    "/user-integrations/odoo/callback",
+    "/user-integrations/outlook/callback",
+    "/auth/microsoft/callback",
+    "/auth/invitation-details"
+  ],
+  "overrides": {
+    "GET /settings": { "query": { "company_id": "{company_id}" } },
+    "GET /company-documents": { "query": { "company_id": "{company_id}" } },
+    "GET /ai/conversations/search": { "query": { "q": "health" } },
+    "GET /webhooks/outlook/notifications": {
+      "auth": false,
+      "query": { "validationToken": "healthcheck" }
+    },
+    "GET /webhooks/whatsapp": {
+      "auth": false,
+      "expectStatus": [403],
+      "note": "Meta verification handshake; 403 without the verify token means the route is alive"
+    },
+    "GET /": { "auth": false },
+    "GET /internal/query-agent/email-logs": { "internalSecret": true, "query": { "limit": "5" } },
+    "GET /internal/query-agent/email-logs/db": { "internalSecret": true, "query": { "limit": "5" } },
+    "GET /internal/gmail/event-logs": { "internalSecret": true, "query": { "limit": "5" } },
+    "GET /internal/gmail/pubsub-logs": { "internalSecret": true, "query": { "limit": "5" } }
+  }
+}
