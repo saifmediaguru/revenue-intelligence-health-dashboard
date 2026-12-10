@@ -43,6 +43,17 @@ npx netlify dev             # full dashboard + functions on http://localhost:888
 
 ## Deploy (Netlify free tier)
 
+Live site: https://morelo-api-health.netlify.app
+
+Every push to `main` deploys automatically via `.github/workflows/deploy.yml`. It needs two repository secrets (Settings -> Secrets and variables -> Actions):
+
+| Secret | Value |
+|---|---|
+| `NETLIFY_AUTH_TOKEN` | A Netlify personal access token |
+| `NETLIFY_SITE_ID` | `11dbed7f-6ee8-4c1e-afc0-db56a5bcac5b` |
+
+Manual deploy from a terminal (first-time setup):
+
 ```bash
 npx netlify login
 npx netlify sites:create --name <site-name>      # or: npx netlify link
@@ -52,7 +63,7 @@ npx netlify env:set MONITOR_PASSWORD '...' --secret
 npx netlify deploy --build --prod
 ```
 
-Scheduled functions only run on the published production deploy. Netlify's Git auto-deploy doesn't support Cursor Origin repos, so redeploy with `npx netlify deploy --build --prod` after pushing changes.
+Scheduled functions only run on the published production deploy.
 
 Optional: to use **Run from browser** on a failure card, add the Netlify site URL to `CORS_ALLOWED_ORIGINS` in the backend `.env`.
 
