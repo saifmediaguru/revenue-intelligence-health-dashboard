@@ -17,6 +17,8 @@ export interface RunOptions {
   slowMs: number;
   timeoutMs: number;
   concurrency: number;
+  /** Max simultaneous probes that carry the monitor token (default 2). */
+  authConcurrency?: number;
   budgetMs: number;
   onResult?: (r: ProbeResult) => void;
 }
@@ -164,22 +166,31 @@ export async function runChecks(opts: RunOptions): Promise<RunSnapshot> {
 
   const fresh = new Map<string, ProbeResult>();
   const notRun: string[] = [];
-  const agents = createAgents(opts.concurrency);
-  let cursor = 0;
-  const worker = async () => {
-    while (cursor < queue.length) {
-      const ep = queue[cursor++];
-      if (Date.now() + opts.timeoutMs > deadline) {
-        notRun.push(ep.id);
-        continue;
+  const authConcurrency = Math.min(opts.authConcurrency ?? 2, opts.concurrency);
+  const agents = createAgents(opts.concurrency + authConcurrency);
+  const pool = async (items: Endpoint[], size: number) => {
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < items.length) {
+        const ep = items[cursor++];
+        if (Date.now() + opts.timeoutMs > deadline) {
+          notRun.push(ep.id);
+          continue;
+        }
+        const result = await probeOne(ep, opts, auth, agents, deadline);
+        fresh.set(ep.id, result);
+        opts.onResult?.(result);
       }
-      const result = await probeOne(ep, opts, auth, agents, deadline);
-      fresh.set(ep.id, result);
-      opts.onResult?.(result);
-    }
+    };
+    await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
   };
   try {
-    await Promise.all(Array.from({ length: Math.min(opts.concurrency, queue.length || 1) }, worker));
+    // Authenticated routes hit the database and the backend serves only a couple at a
+    // time; a burst of them makes every request time out, so they get a small pool.
+    await Promise.all([
+      pool(queue.filter((e) => e.auth), authConcurrency),
+      pool(queue.filter((e) => !e.auth), opts.concurrency),
+    ]);
   } finally {
     destroyAgents(agents);
   }
