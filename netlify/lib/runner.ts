@@ -17,7 +17,7 @@ export interface RunOptions {
   slowMs: number;
   timeoutMs: number;
   concurrency: number;
-  /** Max simultaneous probes that carry the monitor token (default 2). */
+  /** Max simultaneous probes that carry the monitor token (default 1). */
   authConcurrency?: number;
   budgetMs: number;
   onResult?: (r: ProbeResult) => void;
@@ -166,7 +166,7 @@ export async function runChecks(opts: RunOptions): Promise<RunSnapshot> {
 
   const fresh = new Map<string, ProbeResult>();
   const notRun: string[] = [];
-  const authConcurrency = Math.min(opts.authConcurrency ?? 2, opts.concurrency);
+  const authConcurrency = Math.min(opts.authConcurrency ?? 1, opts.concurrency);
   const agents = createAgents(opts.concurrency + authConcurrency);
   const pool = async (items: Endpoint[], size: number) => {
     let cursor = 0;
@@ -185,8 +185,9 @@ export async function runChecks(opts: RunOptions): Promise<RunSnapshot> {
     await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
   };
   try {
-    // Authenticated routes hit the database and the backend serves only a couple at a
-    // time; a burst of them makes every request time out, so they get a small pool.
+    // The backend serves only ~2 authenticated requests at a time (each takes 1.5-2 s);
+    // more than that and all of them time out, so they run one by one. A scheduled run
+    // overlapping a manual one still stays within that limit.
     await Promise.all([
       pool(queue.filter((e) => e.auth), authConcurrency),
       pool(queue.filter((e) => !e.auth), opts.concurrency),

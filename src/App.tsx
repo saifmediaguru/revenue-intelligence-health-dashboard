@@ -6,7 +6,7 @@ import { Login } from "./components/Login.tsx";
 import { Button, STATUS_ORDER, STATUS_STYLE, timeAgo } from "./components/ui.tsx";
 
 const REFRESH_MS = 30_000;
-const MAX_CONTINUATIONS = 12;
+const MAX_CONTINUATIONS = 25;
 
 function nextScheduledRun(minutes: number, now: number): number {
   const step = minutes * 60_000;
