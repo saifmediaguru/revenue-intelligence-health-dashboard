@@ -16,9 +16,16 @@ jobs:
       NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
       NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check deploy secrets
+        run: |
+          missing=0
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then echo "::error::Repository secret NETLIFY_AUTH_TOKEN is missing (Settings -> Secrets and variables -> Actions -> Secrets tab)"; missing=1; fi
+          if [ -z "$NETLIFY_SITE_ID" ]; then echo "::error::Repository secret NETLIFY_SITE_ID is missing"; missing=1; fi
+          exit $missing
 
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -27,6 +34,15 @@ jobs:
 
       - name: Typecheck and build
         run: npm run build
+
+      - name: Verify Netlify token and site
+        run: |
+          if ! npx --yes netlify-cli@latest api getSite --data "{\"site_id\":\"$NETLIFY_SITE_ID\"}" > /tmp/site.json 2>/tmp/site.err; then
+            echo "::error::Netlify rejected the token or site id. Create a new token at https://app.netlify.com/user/applications and update NETLIFY_AUTH_TOKEN."
+            cat /tmp/site.err
+            exit 1
+          fi
+          echo "Deploying to $(node -p "require('/tmp/site.json').url")"
 
       - name: Deploy to production
         run: npx --yes netlify-cli@latest deploy --build --prod --site "$NETLIFY_SITE_ID" --message "GitHub ${{ github.sha }}"
