@@ -21,6 +21,18 @@
       "note": "Meta verification handshake; 403 without the verify token means the route is alive"
     },
     "GET /": { "auth": false },
+    "GET /integrations/dripify/campaigns": {
+      "expectStatus": [400],
+      "note": "Monitor user has no Dripify connection; 400 'Dripify is not connected' means the route and auth work"
+    },
+    "GET /integrations/dripify/contacts/resolve": {
+      "expectStatus": [400],
+      "note": "Needs contact_id / email / dripify_lead_id; 400 without them means the route is alive"
+    },
+    "GET /integrations/outreach/contacts/resolve": {
+      "expectStatus": [400],
+      "note": "Needs contact_id / email / dripify_lead_id; 400 without them means the route is alive"
+    },
     "GET /internal/query-agent/email-logs": { "internalSecret": true, "query": { "limit": "5" } },
     "GET /internal/query-agent/email-logs/db": { "internalSecret": true, "query": { "limit": "5" } },
     "GET /internal/gmail/event-logs": { "internalSecret": true, "query": { "limit": "5" } },
